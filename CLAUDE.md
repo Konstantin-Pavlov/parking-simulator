@@ -34,7 +34,6 @@ Stays of 30 minutes or less are free; otherwise 0.10 per started 5-minute clock 
 
 ## Gotchas
 
-- The README is partly aspirational: the `com.yourcompany.parking` packages, the listed test classes, and the public `carArrival`/`carDeparture` methods do not exist. The simulation's entry point is `startSimulation()`.
 - The `Illigal*` spelling in exception names is used throughout; match it when referencing them.
 - `CarStateTests` asserts exact console text including the `ConsoleColors` codes, so changing the messages in `carStates` breaks tests.
 - `.gitignore` excludes `*.xml`; `pom.xml` is already tracked, but any new XML file needs `git add -f`.
