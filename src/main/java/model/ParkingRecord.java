@@ -1,9 +1,12 @@
 package model;
 
+import lombok.Getter;
+
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
+@Getter
 public class ParkingRecord {
     private final Car car; // maybe move to parking log
     private Check check;
@@ -35,33 +38,19 @@ public class ParkingRecord {
         this.bill = check.getBill();
     }
 
-    public Car getCar() {
-        return car;
-    }
-
-    public LocalDateTime getArrivalTime() {
-        return arrivalTime;
-    }
-
-    public LocalDateTime getDepartureTime() {
-        return departureTime;
-    }
-
-    public Check getCheck() {
-        return check;
-    }
-
-    public BigDecimal getBill() {
-        return bill;
-    }
-
-    public boolean isRecordComplete() {
-        return complete;
-    }
-
     public Duration getDuration() {
         return Duration.between(arrivalTime, departureTime);
     }
 
-
+    @Override
+    public String toString() {
+        return "ParkingRecord{" +
+                "car=" + car +
+                ", check=" + check +
+                ", bill=" + bill +
+                ", complete=" + complete +
+                ", arrivalTime=" + arrivalTime +
+                ", departureTime=" + departureTime +
+                '}';
+    }
 }

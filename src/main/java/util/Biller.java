@@ -1,7 +1,5 @@
 package util;
 
-import customExceptions.IlligalDateException;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -12,44 +10,31 @@ public class Biller {
     }
 
     public static BigDecimal calculateBill(LocalDateTime entryTime, LocalDateTime exitTime)  {
-        // todo use BigDecimal for cash ops
-//        BigDecimal value = new BigDecimal("123.456789");
-//        BigDecimal roundedValue = value.setScale(2, RoundingMode.HALF_UP);
-//        System.out.println(roundedValue); // Output: 123.46
-
-        // 30 minutes is free
-        if (Duration.between(entryTime, exitTime).toMinutes() <= 30) {
+        // short stays are free
+        if (Duration.between(entryTime, exitTime).toMinutes() <= Constants.FREE_STAY_MINUTES) {
             return BigDecimal.valueOf(0.0).setScale(2, RoundingMode.HALF_UP);
         }
 
-        BigDecimal costPerFiveMinutes = BigDecimal.valueOf(0.10);
-        BigDecimal totalCost = BigDecimal.valueOf(entryTime.getMinute() % 5 == 0 ? 0.0 : 0.1); // for example: if the car arrives at 15:57 we charge 5 minutes (15:55-16:00)
+        BigDecimal totalCost = BigDecimal.ZERO;
 
-        int startFreeParkingTime = 21;
-        int endFreeParkingTime = 9;
-
-        // maybe use it later
-//        LocalDateTime freeParkingStart = LocalDateTime.of(entryTime.getYear(), entryTime.getMonth(), entryTime.getDayOfMonth(), 21, 0).minusDays(1);
-//        LocalDateTime freeParkingEnd = LocalDateTime.of(exitTime.getYear(), exitTime.getMonth(), exitTime.getDayOfMonth(), 9, 0);
-//
-//        Duration parkingDuration = Duration.between(entryTime, exitTime);
-//        long totalMinutes = parkingDuration.toMinutes();
-
-        ////
+        // arriving at 15:57 is charged for the 15:55-16:00 slot, unless it's free time
+        if (entryTime.getMinute() % 5 != 0 && isPaidTime(entryTime)) {
+            totalCost = totalCost.add(Constants.FIVE_MINUTES_COST);
+        }
 
         LocalDateTime currentMinute = entryTime;
         while (currentMinute.isBefore(exitTime)) {
-            if (currentMinute.getHour() == startFreeParkingTime) {
-                currentMinute = currentMinute.plusHours(12);
-            } else {
-                if (currentMinute.getMinute() % 5 == 0) {
-                    totalCost = totalCost.add(costPerFiveMinutes);
-                }
-                currentMinute = currentMinute.plusMinutes(1);
+            if (isPaidTime(currentMinute) && currentMinute.getMinute() % 5 == 0) {
+                totalCost = totalCost.add(Constants.FIVE_MINUTES_COST);
             }
+            currentMinute = currentMinute.plusMinutes(1);
         }
 
-//        System.out.printf("%.2f%n", totalCost);
         return totalCost.setScale(2, RoundingMode.HALF_UP); // rounding up to 2 digits after floating point
     }
+
+    private static boolean isPaidTime(LocalDateTime time) {
+        return time.getHour() >= Constants.PAID_TIME_START_HOUR && time.getHour() < Constants.PAID_TIME_END_HOUR;
+    }
+
 }

@@ -1,102 +1,87 @@
 package simulation;
 
+import customExceptions.CarNotPresentException;
+import customExceptions.IlligalDateException;
+import customExceptions.RecordNotPresentException;
+import lombok.Getter;
+import lombok.Setter;
 import model.Car;
 import model.ParkingLog;
+import model.ParkingLot;
 import util.CarRegNumberGenerator;
 import util.ConsoleColors;
+import util.Constants;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
+@Getter
+@Setter
 public class ParkingSimulation {
-    private static final int PARKING_CAPACITY = 20;
-    private List<Car>  cars;
-    private final List<Car>  parkedCars;
+    private List<Car> cars;
+    private final ParkingLot parkingLot;
     private final ParkingLog log;
     private final LocalDateTime start;
-    private final DateTimeFormatter timeFormatter;
-    private final Random random;
 
     public ParkingSimulation() {
-        this.parkedCars = new ArrayList<>(PARKING_CAPACITY);
+        this.parkingLot = new ParkingLot();
         this.log = new ParkingLog();
-        this.start = LocalDateTime.now();
-        this.timeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-        this.random = new Random();
+        this.start = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
         generateCars();
     }
 
-    public void startSimulation(){
-        LocalDateTime end = start.plusDays(7);
-        for (LocalDateTime currentTime = start; currentTime.isBefore(end); currentTime = currentTime.plusMinutes(5)) {
+    public void startSimulation() throws IlligalDateException, RecordNotPresentException, CarNotPresentException {
+        LocalDateTime end = start.plusDays(Constants.SIMULATION_DAYS);
+        for (LocalDateTime currentTime = start; currentTime.isBefore(end); currentTime = currentTime.plusMinutes(Constants.SIMULATION_STEP_MINUTES)) {
 
-            // 3% probability that car arrives and park
-            if(random.nextInt(100) < 3){
+            // a car may arrive and park
+            if (Constants.RANDOM.nextInt(100) < Constants.ARRIVAL_CHANCE_PERCENT) {
                 carArrivesToTheParkingLot(currentTime);
             }
 
-            // 3% probability that car leaves the parking
-            if(random.nextInt(100) < 3){
+            // a car may leave the parking
+            if (Constants.RANDOM.nextInt(100) < Constants.DEPARTURE_CHANCE_PERCENT) {
                 carLeavesToTheParkingLot(currentTime);
             }
-
 
         }
     }
 
-    private void generateCars(){
-        cars  = new ArrayList<>();
-        for (int i = 0; i < 10; i++) {
+    private void generateCars() {
+        cars = new ArrayList<>();
+        for (int i = 0; i < Constants.TOTAL_CARS_NUMBER; i++) {
             cars.add(new Car(CarRegNumberGenerator.getNewRegNumber()));
         }
     }
 
-    private void carArrivesToTheParkingLot(LocalDateTime currentTime){
-        if(parkedCars.size() > PARKING_CAPACITY){
-            System.out.println(ConsoleColors.ANSI_RED + "The parking lot is full - it is impossible to park the car" + ConsoleColors.ANSI_RESET);
-            return;
-        }
-        if(cars.isEmpty()){
+    private void carArrivesToTheParkingLot(LocalDateTime currentTime) {
+        if (cars.isEmpty()) {
             System.out.println(ConsoleColors.ANSI_RED + "call for carArrivesToTheParkingLot method but cars list is empty, all cars are parked in the parking" + ConsoleColors.ANSI_RESET);
             return;
         }
-        Car car = cars.get(random.nextInt(cars.size()));
-        cars.remove(car);
-        parkedCars.add(car);
-        System.out.println(ConsoleColors.ANSI_GREEN_BACKGROUND + currentTime.format(timeFormatter) +  ": car " + car.getRegNumber() + " arrives to the parkingLot" + ConsoleColors.ANSI_RESET);
-        car.park();
-        drawLine();
-    }
-
-    private void carLeavesToTheParkingLot(LocalDateTime currentTime){
-        if(parkedCars.isEmpty()){
-            System.out.println(ConsoleColors.ANSI_RED + "call for carLeavesToTheParkingLot method but the parking lot is empty" + ConsoleColors.ANSI_RESET);
-            return;
+        Car car = cars.get(Constants.RANDOM.nextInt(cars.size()));
+        if (parkingLot.arrive(car, currentTime)) {
+            cars.remove(car);
+            car.park();
+            log.checkIn(car, currentTime);
+            drawLine();
         }
-        Car car = parkedCars.get(random.nextInt(parkedCars.size()));
-        parkedCars.remove(car);
-        cars.add(car);
-        System.out.println(ConsoleColors.ANSI_CYAN_BACKGROUND + currentTime.format(timeFormatter) +  ": car " + car.getRegNumber() + " leaves the parkingLot" + ConsoleColors.ANSI_RESET);
-        car.leave();
-        drawLine();
     }
 
-    public List<Car> getCars() {
-        return cars;
+    private void carLeavesToTheParkingLot(LocalDateTime currentTime) throws IlligalDateException, RecordNotPresentException, CarNotPresentException {
+        Car car = parkingLot.leave(currentTime);
+        if (car != null) {
+            cars.add(car);
+            car.leave();
+            log.checkOut(car, currentTime);
+            drawLine();
+        }
     }
 
-    public List<Car> getParkedCars() {
-        return parkedCars;
-    }
 
-    public ParkingLog getLog() {
-        return log;
-    }
-
-    private void drawLine(){
+    private void drawLine() {
         System.out.println(ConsoleColors.BLACK + "#".repeat(100) + ConsoleColors.RESET);
     }
 }

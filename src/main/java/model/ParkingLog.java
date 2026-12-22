@@ -49,7 +49,7 @@ public class ParkingLog {
     }
 
     public List<ParkingRecord> getCarParkingRecords(Car car) {
-        return parkingRecords.get(car);
+        return parkingRecords.getOrDefault(car, List.of());
     }
 
     public BigDecimal getTotalRevenue() {
